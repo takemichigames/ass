@@ -80,8 +80,11 @@
 </div>
 
 <script>
-  // MAC da TV vem no QR code: ?mac=AA:BB:CC:DD:EE:FF
+  // QR code da TV: ?mac=AA:BB:CC:DD:EE:FF&t=<codigo temporario>
+  // O MAC identifica a TV; quem autoriza o envio e o codigo temporario.
   var params = new URLSearchParams(location.search);
+  var sessionCode = (params.get('t') || '').toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(sessionCode)) sessionCode = '';
   var macInput = document.getElementById('tv-mac');
   var tvConfirm = document.getElementById('tv-confirm');
 
@@ -135,7 +138,14 @@
     msg.textContent = text;
   }
 
-  function enviar(dados) {
+  var enviando = false;
+  function enviar(dados, btn) {
+    if (enviando) return;
+    if (!sessionCode) {
+      feedback(false, 'Falta o código da TV. Abra esta página escaneando o QR code ' +
+        'na tela LISTAS → Adicionar pelo celular — o MAC sozinho não envia.');
+      return;
+    }
     var mac = refreshConfirm();
     if (!mac) {
       feedback(false, macInput.value.trim()
@@ -145,16 +155,27 @@
       return;
     }
     dados.mac = mac;
-    dados.tv = mac;
     dados.enviadoEm = new Date().toISOString();
-    // TODO: enviar para o servico que a TV consulta pelo MAC.
-    // Por enquanto guarda localmente e confirma para o usuario.
-    try {
-      var salvas = JSON.parse(localStorage.getItem('tp_listas') || '[]');
-      salvas.push(dados);
-      localStorage.setItem('tp_listas', JSON.stringify(salvas));
-    } catch (e) {}
-    feedback(true, 'Lista enviada para a TV de MAC ' + mac + '! Confira na TV, na tela LISTAS.');
+    enviando = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+    fetch('https://ntfy.sh/takemichi-' + sessionCode, {
+      method: 'POST',
+      body: JSON.stringify(dados)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('relay ' + r.status);
+      feedback(true, 'Lista enviada para a TV de MAC ' + mac + '! ' +
+        'Ela aparece sozinha na tela LISTAS da TV.');
+    }).catch(function () {
+      feedback(false, 'Não consegui enviar. Confira a internet do celular e ' +
+        'se a tela do QR code continua aberta na TV, depois tente de novo.');
+    }).then(function () {
+      enviando = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Enviar para a TV'; }
+    });
+  }
+  if (!sessionCode) {
+    feedback(false, 'Para enviar, escaneie o QR code na TV: LISTAS → Adicionar pelo celular. ' +
+      'Sem o código do QR, o MAC sozinho não envia a lista.');
   }
 
   formM3u.onsubmit = function (ev) {
@@ -168,7 +189,7 @@
       tipo: 'm3u',
       nome: document.getElementById('m3u-nome').value.trim() || 'Minha lista',
       url: url
-    });
+    }, formM3u.querySelector('.send'));
   };
 
   formXt.onsubmit = function (ev) {
@@ -186,7 +207,7 @@
       server: server,
       user: user,
       pass: pass
-    });
+    }, formXt.querySelector('.send'));
   };
 </script>
 </body>
