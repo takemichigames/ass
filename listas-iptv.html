@@ -27,6 +27,12 @@
   .foot { text-align: center; color: #666; font-size: 12px; margin-top: 32px; }
   .foot a { color: #f5c518; text-decoration: none; }
   .hidden { display: none; }
+  .tv-box { background: #141414; border: 2px solid #2a2a2a; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .tv-box label { margin-top: 0; }
+  .tv-box input { font-family: monospace; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; text-align: center; }
+  .tv-confirm { margin-top: 12px; font-size: 14px; line-height: 1.5; color: #bbb; text-align: center; }
+  .tv-confirm b { color: #f5c518; font-family: monospace; letter-spacing: 1px; }
+  .tv-confirm.warn { color: #f5c518; }
 </style>
 </head>
 <body>
@@ -34,6 +40,13 @@
   <div class="logo"><span class="tp"><span class="t">T</span><span class="p">P</span></span></div>
   <h1>TAKEMICHI PLAYER</h1>
   <p class="sub">Adicionar lista pelo celular</p>
+
+  <div class="tv-box">
+    <label for="tv-mac">MAC da TV</label>
+    <input id="tv-mac" type="text" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off"
+           autocapitalize="characters" spellcheck="false" inputmode="text">
+    <p id="tv-confirm" class="tv-confirm"></p>
+  </div>
 
   <div class="tabs">
     <button id="tab-m3u" class="active" type="button">Lista M3U</button>
@@ -67,9 +80,38 @@
 </div>
 
 <script>
-  // Código da TV vem no QR code: ?tv=CODIGO
+  // MAC da TV vem no QR code: ?mac=AA:BB:CC:DD:EE:FF
   var params = new URLSearchParams(location.search);
-  var tvCode = params.get('tv') || '';
+  var macInput = document.getElementById('tv-mac');
+  var tvConfirm = document.getElementById('tv-confirm');
+
+  function normalizeMac(v) {
+    var hex = String(v == null ? '' : v).replace(/[^0-9a-fA-F]/g, '').toUpperCase();
+    if (hex.length !== 12 || hex === '000000000000' || hex === 'FFFFFFFFFFFF') return null;
+    return hex.match(/.{2}/g).join(':');
+  }
+  function refreshConfirm() {
+    var mac = normalizeMac(macInput.value);
+    if (mac) {
+      tvConfirm.className = 'tv-confirm';
+      tvConfirm.innerHTML = 'Você está adicionando a lista na TV de MAC <b>' + mac + '</b>.<br>' +
+        'Confira se é o mesmo MAC mostrado na tela da TV.';
+    } else if (macInput.value.trim()) {
+      tvConfirm.className = 'tv-confirm warn';
+      tvConfirm.textContent = 'MAC incompleto. Ele tem 12 caracteres, tipo AA:BB:CC:DD:EE:FF — copie o que aparece na TV.';
+    } else {
+      tvConfirm.className = 'tv-confirm warn';
+      tvConfirm.textContent = 'Informe o MAC da TV: ele aparece na tela LISTAS → Adicionar pelo celular.';
+    }
+    return mac;
+  }
+  macInput.addEventListener('input', function () {
+    var hex = macInput.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase().slice(0, 12);
+    macInput.value = (hex.match(/.{1,2}/g) || []).join(':');
+    refreshConfirm();
+  });
+  macInput.value = normalizeMac(params.get('mac') || params.get('tv') || '') || '';
+  refreshConfirm();
 
   var tabM3u = document.getElementById('tab-m3u');
   var tabXt = document.getElementById('tab-xtream');
@@ -94,16 +136,25 @@
   }
 
   function enviar(dados) {
-    dados.tv = tvCode;
+    var mac = refreshConfirm();
+    if (!mac) {
+      feedback(false, macInput.value.trim()
+        ? 'MAC inválido. Confira o MAC mostrado na tela da TV e corrija aqui.'
+        : 'Informe o MAC da TV antes de enviar — é ele que diz para qual TV a lista vai.');
+      macInput.focus();
+      return;
+    }
+    dados.mac = mac;
+    dados.tv = mac;
     dados.enviadoEm = new Date().toISOString();
-    // TODO: enviar para o servico que a TV consulta (codigo da TV).
+    // TODO: enviar para o servico que a TV consulta pelo MAC.
     // Por enquanto guarda localmente e confirma para o usuario.
     try {
       var salvas = JSON.parse(localStorage.getItem('tp_listas') || '[]');
       salvas.push(dados);
       localStorage.setItem('tp_listas', JSON.stringify(salvas));
     } catch (e) {}
-    feedback(true, 'Lista enviada! Confira na TV, na tela LISTAS.');
+    feedback(true, 'Lista enviada para a TV de MAC ' + mac + '! Confira na TV, na tela LISTAS.');
   }
 
   formM3u.onsubmit = function (ev) {
