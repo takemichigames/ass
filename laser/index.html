@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Takemichi Laser</title>
+<link rel="stylesheet" href="css/jogo.css">
+</head>
+<body>
+<video id="cam" autoplay playsinline muted></video>
+<div id="treino"></div>
+
+<!-- HUD da partida (V2 Esportivo) -->
+<div class="painel hud" id="hud-placar">
+  <div><div class="time">VERDE</div><div class="pts" id="pts-a">0</div></div>
+  <div id="hud-tempo">3:00</div>
+  <div><div class="time">AMARELO</div><div class="pts" id="pts-b">0</div></div>
+</div>
+<div class="painel hud" id="hud-vida">VIDA <b id="vida-n">100</b>
+  <div id="vida-barra"><div id="vida"></div></div></div>
+<div class="painel hud" id="hud-jogadores"></div>
+
+<!-- Mira principal alinhada: círculo de 68/160 = região de detecção -->
+<svg id="mira" viewBox="0 0 160 160" aria-hidden="true">
+  <g stroke="#fff" stroke-width="15">
+    <line x1="80" y1="2" x2="80" y2="42"/><line x1="80" y1="118" x2="80" y2="158"/>
+    <line x1="2" y1="80" x2="42" y2="80"/><line x1="118" y1="80" x2="158" y2="80"/>
+  </g>
+  <g stroke="#101211" stroke-width="11">
+    <line x1="80" y1="2" x2="80" y2="42"/><line x1="80" y1="118" x2="80" y2="158"/>
+    <line x1="2" y1="80" x2="42" y2="80"/><line x1="118" y1="80" x2="158" y2="80"/>
+  </g>
+  <g stroke="#FFC400" stroke-width="7">
+    <line x1="80" y1="2" x2="80" y2="42"/><line x1="80" y1="118" x2="80" y2="158"/>
+    <line x1="2" y1="80" x2="42" y2="80"/><line x1="118" y1="80" x2="158" y2="80"/>
+  </g>
+  <circle cx="80" cy="80" r="34" fill="none" stroke="#101211" stroke-width="9"/>
+  <circle cx="80" cy="80" r="34" fill="none" stroke="#FFC400" stroke-width="6"/>
+  <circle class="trava" cx="80" cy="80" r="9" fill="#FFC400" stroke="#101211" stroke-width="3"/>
+  <circle cx="80" cy="80" r="5" fill="#fff" stroke="#101211" stroke-width="2"/>
+</svg>
+<!-- Luneta de sniper desenhada por nós: retículo vermelho genérico -->
+<svg id="luneta" viewBox="0 0 400 400" aria-hidden="true">
+  <circle cx="200" cy="200" r="196" fill="none" stroke="#FFC400" stroke-width="5"/>
+  <g stroke="#e62117" stroke-width="3">
+    <line x1="200" y1="8" x2="200" y2="392"/><line x1="8" y1="200" x2="392" y2="200"/>
+    <line x1="188" y1="120" x2="212" y2="120"/><line x1="188" y1="150" x2="212" y2="150"/>
+    <line x1="188" y1="250" x2="212" y2="250"/><line x1="188" y1="280" x2="212" y2="280"/>
+    <line x1="120" y1="188" x2="120" y2="212"/><line x1="150" y1="188" x2="150" y2="212"/>
+    <line x1="250" y1="188" x2="250" y2="212"/><line x1="280" y1="188" x2="280" y2="212"/>
+  </g>
+  <circle cx="200" cy="200" r="46" fill="none" stroke="#e62117" stroke-width="3"/>
+  <circle cx="200" cy="200" r="6" fill="#e62117"/>
+</svg>
+
+<div id="msg"></div>
+<div id="dano-flash"></div>
+<div id="respawn"><div>ELIMINADO!</div><div class="n" id="respawn-n">5</div><div>Voltando para a partida…</div></div>
+
+<div id="controles">
+  <button id="mirar">MIRAR</button>
+  <div class="painel hud" style="position:static"><div id="municao">12<small>MUNIÇÃO</small></div></div>
+  <button class="sec-jogo" id="recarregar">RECARREGAR</button>
+  <button class="sec-jogo" id="calibrar">CALIBRAR COR</button>
+  <button class="sec-jogo tela-cheia-btn" type="button">TELA CHEIA</button>
+  <button class="sec-jogo" id="sair">SAIR</button>
+  <button id="atirar">ATIRAR</button>
+</div>
+
+<!-- Tela inicial -->
+<section class="tela ativa" id="tela-inicio">
+  <div class="logo">TAKEMICHI<br><span>LASER</span></div>
+  <p class="sub">Laser tag com a câmera do celular, sem ARCore: marcador de cor viva
+    no peito, mira alinhada e luneta de sniper segurando MIRAR.</p>
+  <div class="cartao">
+    <label for="nome">SEU NOME NO JOGO</label>
+    <input type="text" id="nome" maxlength="14" placeholder="Ex.: Joao" autocomplete="off">
+    <label>SEU TIME</label>
+    <div class="opcoes" id="times">
+      <button class="opcao sel" data-time="A">Time Verde</button>
+      <button class="opcao" data-time="B">Time Amarelo</button>
+    </div>
+    <label>COR DO SEU MARCADOR (PAPEL, CAMISETA OU COLETE DESSA COR NO PEITO)</label>
+    <div class="opcoes" id="cores"></div>
+    <div class="linha">
+      <button class="grande" id="criar-sala">CRIAR SALA</button>
+      <button class="sec" id="treino-btn">TREINO SOLO</button>
+      <button class="sec tela-cheia-btn" type="button">TELA CHEIA</button>
+    </div>
+    <label for="codigo">ENTRAR COM CÓDIGO DE 4 LETRAS</label>
+    <div class="linha">
+      <input type="text" id="codigo" class="codigo" maxlength="4" placeholder="ABCD" autocomplete="off">
+      <button class="grande" id="entrar-sala">ENTRAR</button>
+    </div>
+  </div>
+  <p class="sub">Segurança: local conhecido e sem trânsito, andando — sem correr
+    olhando para a tela. Marcador no peito, nunca mirar no rosto de perto.</p>
+</section>
+
+<!-- Lobby -->
+<section class="tela" id="tela-lobby">
+  <div class="logo">SALA</div>
+  <div class="codigao" id="lobby-codigo">----</div>
+  <p class="sub">Passa esse código para os amigos entrarem. Cada um com uma cor de
+    marcador diferente no peito. Calibrem a cor antes de começar.</p>
+  <div class="cartao">
+    <ul id="lista-jogadores"></ul>
+    <p class="aviso-rede" id="lobby-estado">Conectando à sala…</p>
+    <button class="grande" id="comecar" disabled>COMEÇAR PARTIDA</button>
+    <button class="sec" id="sair-lobby">Sair da sala</button>
+  </div>
+  <p class="aviso-rede">A sala usa um relay público (ntfy.sh): o código é a senha.
+    Só nome de jogo e eventos da partida passam por lá — nada de dados pessoais.</p>
+</section>
+
+<!-- Resultado -->
+<section class="tela" id="tela-resultado">
+  <div class="logo" id="resultado-titulo">FIM DE JOGO</div>
+  <p class="sub" id="resultado-sub"></p>
+  <table id="resultado-lista"></table>
+  <div class="linha" style="width:min(520px,94vw)">
+    <button class="grande" id="revanche">REVANCHE</button>
+    <button class="sec" id="voltar-inicio">Início</button>
+  </div>
+</section>
+
+<script src="js/regras.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/rede.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+/* Takemichi Laser — preto fosco, verde plano, amarelo detalhe, vermelho só no retículo. Sem neon. */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #101211; color: #fff; overflow: hidden;
+  font-family: system-ui, -apple-system, Arial, sans-serif; }
+button { border: 0; border-radius: 14px; font-weight: 800; cursor: pointer; font-family: inherit; }
+button:disabled { opacity: .45; cursor: default; }
+
+/* ---------- telas ---------- */
+.tela { position: fixed; inset: 0; z-index: 20; background: #101211; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 22px; text-align: center; overflow-y: auto; }
+.tela.ativa { display: flex; }
+.logo { font-size: 36px; font-weight: 900; line-height: 1.05; letter-spacing: 1px; }
+.logo span { color: #1FA855; letter-spacing: 9px; }
+.sub { color: #cfd4d1; max-width: 560px; line-height: 1.45; font-size: 15px; }
+.cartao { background: #171a18; border: 1px solid #262a27; border-radius: 16px;
+  padding: 16px; width: min(560px, 94vw); display: flex; flex-direction: column; gap: 12px; }
+label { font-size: 12px; letter-spacing: 2px; color: #9aa39d; text-align: left; font-weight: 700; }
+input[type=text] { width: 100%; padding: 14px; font-size: 18px; border-radius: 12px;
+  border: 2px solid #2a2d2b; background: #0c0e0d; color: #fff; text-align: center; }
+input.codigo { text-transform: uppercase; letter-spacing: 8px; font-weight: 900; font-size: 26px; }
+.linha { display: flex; gap: 10px; } .linha > * { flex: 1; }
+.grande { background: #1FA855; color: #fff; padding: 16px 20px; font-size: 18px; }
+.grande:active { background: #177a3f; }
+.sec { background: #222622; color: #fff; padding: 14px 16px; font-size: 15px; }
+.opcoes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.opcao { padding: 12px 18px; background: #222622; color: #fff; font-size: 16px;
+  border: 3px solid transparent; }
+.opcao.sel { border-color: #FFC400; }
+.cor { width: 54px; height: 54px; border-radius: 50%; border: 4px solid transparent; padding: 0; }
+.cor.sel { border-color: #FFC400; }
+.codigao { font-size: 52px; font-weight: 900; letter-spacing: 12px; color: #FFC400; }
+#lista-jogadores { list-style: none; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+#lista-jogadores li { display: flex; align-items: center; gap: 10px; background: #0c0e0d;
+  border-radius: 10px; padding: 10px 12px; font-weight: 700; }
+.ponto-cor { width: 20px; height: 20px; border-radius: 50%; flex: 0 0 20px; }
+.tag-time { margin-left: auto; font-size: 12px; letter-spacing: 1px; color: #9aa39d; }
+.aviso-rede { font-size: 13px; color: #9aa39d; line-height: 1.4; }
+#resultado-lista { width: min(520px, 94vw); border-collapse: collapse; }
+#resultado-lista td, #resultado-lista th { padding: 9px 8px; border-bottom: 1px solid #262a27; text-align: left; }
+#resultado-lista th { color: #9aa39d; font-size: 12px; letter-spacing: 1px; }
+
+/* ---------- partida ---------- */
+#cam, #treino { position: fixed; inset: 0; width: 100%; height: 100%; }
+#cam { object-fit: cover; object-position: 50% 50%; background: #000;
+  transform-origin: 50% 50%; transition: transform .18s ease-out; }
+#treino { display: none; background: linear-gradient(#202622 0 55%, #101211 55% 100%);
+  transform-origin: 50% 50%; transition: transform .18s ease-out; }
+.alvo-treino { position: absolute; width: 20vmin; height: 20vmin; border-radius: 50%;
+  border: 1.2vmin solid #fff; box-shadow: 0 0 0 .6vmin #101211;
+  transform: translate(-50%,-50%); transition: left .7s, top .7s; }
+body.luneta #cam, body.luneta #treino { transform: scale(2.6); }
+body.luneta #mira { display: none; }
+/* Ao mirar, a natureza fica escura: preto total fora do círculo; só luneta e botões. */
+body.luneta .hud, body.luneta .sec-jogo, body.luneta #msg { display: none !important; }
+#luneta { position: fixed; left: 50%; top: 50%; width: 86vmin; height: 86vmin;
+  transform: translate(-50%,-50%); z-index: 4; pointer-events: none; display: none;
+  border-radius: 50%; box-shadow: 0 0 0 60vmax #000, inset 0 0 0 10px #101211; }
+body.luneta #luneta { display: block; animation: respira 2.6s ease-in-out infinite; }
+@keyframes respira {
+  0%,100% { transform: translate(-50%,-50%) scale(1); }
+  50% { transform: translate(-50%,-50%) scale(1.004); }
+}
+.painel { position: fixed; background: rgba(16,18,17,.88); border-radius: 14px;
+  padding: 10px 14px; z-index: 5; }
+#hud-placar { top: 12px; left: 50%; transform: translateX(-50%); text-align: center;
+  display: flex; align-items: center; gap: 16px; }
+#hud-placar .time { font-size: 12px; letter-spacing: 2px; font-weight: 800; }
+#hud-placar .pts { font-size: 34px; font-weight: 900; line-height: 1; }
+#pts-a { color: #1FA855; } #pts-b { color: #FFC400; }
+#hud-tempo { font-size: 22px; font-weight: 900; min-width: 64px; }
+#hud-vida { top: 12px; left: 12px; width: 200px; }
+#vida-barra { height: 14px; background: #2a2d2b; border-radius: 7px; overflow: hidden; margin-top: 6px; }
+#vida { height: 100%; width: 100%; background: #1FA855; transition: width .25s; }
+#hud-jogadores { top: 12px; right: 12px; font-size: 13px; line-height: 1.7; min-width: 150px; }
+#hud-jogadores .morto { opacity: .45; text-decoration: line-through; }
+/* Mira principal: centro exato da tela; círculo = região de detecção. */
+#mira { position: fixed; left: 50%; top: 50%; width: min(34vmin,180px); height: min(34vmin,180px);
+  transform: translate(-50%,-50%); z-index: 4; pointer-events: none; }
+#mira .trava { opacity: 0; transition: opacity .12s; }
+#mira.lock .trava { opacity: 1; }
+#controles { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: none;
+  align-items: center; justify-content: space-between; padding: 18px; gap: 10px; }
+body.jogando #controles { display: flex; }
+#mirar, #atirar { width: 118px; height: 118px; flex: 0 0 118px; border-radius: 50%;
+  background: #1FA855; color: #fff; font-size: 18px; border: 4px solid #FFC400; touch-action: none; }
+#mirar.segurando { background: #177a3f; box-shadow: inset 0 0 0 5px #FFC400; }
+#atirar:active { background: #177a3f; }
+.sec-jogo { background: rgba(16,18,17,.9); color: #fff; padding: 14px 16px; font-size: 15px; }
+#municao { font-size: 34px; font-weight: 800; text-align: center; }
+#municao small { display: block; font-size: 11px; letter-spacing: 2px; }
+#msg { position: fixed; left: 50%; top: 17%; transform: translateX(-50%); z-index: 7;
+  background: rgba(16,18,17,.92); padding: 10px 18px; border-radius: 999px; font-weight: 700;
+  display: none; text-align: center; max-width: 92vw; }
+#dano-flash { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0;
+  box-shadow: inset 0 0 0 14px rgba(230,33,23,.85); transition: opacity .12s; }
+#respawn { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.78); display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+#respawn .n { font-size: 64px; font-weight: 900; color: #FFC400; }
+@media (max-width: 640px) {
+  #hud-jogadores { display: none; }
+  #hud-vida { width: 140px; }
+  #mirar, #atirar { width: 96px; height: 96px; flex-basis: 96px; font-size: 16px; }
+  .sec-jogo { padding: 10px; font-size: 13px; }
+}
